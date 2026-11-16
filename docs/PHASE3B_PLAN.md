@@ -1,6 +1,8 @@
 # Phase 3B — Kế hoạch điều chỉnh, kiểm kê và báo cáo
 
-> **TRẠNG THÁI: PLANNING / BẢN NHÁP CHỜ REVIEW KỸ THUẬT.** Owner đã chốt các quyết định nghiệp vụ ngày 14/11/2026 như phần dưới; điều đó chưa phải chấp thuận triển khai hay chạy migration. Không tạo hoặc chạy migration, không sửa code ứng dụng và không ghi database thật trong bước lập kế hoạch. Bản nháp 000005 chưa được thực thi hay kiểm chứng PostgreSQL. Không tuyên bố production-ready.
+> **CẬP NHẬT 16/11/2026:** migration `000005` đã Ran (batch 6); assistant đã xác minh metadata chỉ-đọc trên PostgreSQL 17.11 trong task 3B-0. Điều chỉnh 3B-3 đã triển khai, đang REVIEW chờ owner thử tay; kiểm kê/báo cáo chưa triển khai. Xem [tiến độ](../TASKS.md) và [báo cáo schema](PHASE3B_SCHEMA_VERIFICATION.md). Các nhãn “bản nháp/chưa chạy/chờ duyệt” và nội dung migration bên dưới là bối cảnh thiết kế ban đầu, không phải trạng thái thực thi hiện tại. Không chạy lại migration; chưa chứng minh hành vi ghi/khóa PostgreSQL, không tuyên bố production-ready.
+
+> **Bối cảnh lúc lập kế hoạch:** PLANNING / BẢN NHÁP CHỜ REVIEW KỸ THUẬT. Owner đã chốt các quyết định nghiệp vụ ngày 14/11/2026; ở bước lập kế hoạch không tạo/chạy migration, sửa code ứng dụng hoặc ghi database thật.
 
 ## 1. Cơ sở và điều kiện trước khi triển khai
 

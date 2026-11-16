@@ -9,16 +9,16 @@ Thực hiện tuần tự. Trạng thái hợp lệ: `TODO`, `PLANNING`, `IN_PRO
 | Foundation | REVIEW | `npm run build` thành công; đăng nhập thủ công bằng tài khoản Supabase thật đã được owner xác nhận. Xem "Tồn đọng Foundation". |
 | Catalog | REVIEW | Test SQLite; migration catalog `Ran` theo owner. Xem "Tồn đọng Catalog". |
 | Inventory 3A (nhập hàng) | REVIEW | Đã làm: nhà cung cấp, phiếu nhập, sổ kho, màn tồn; đã sửa khóa nhà cung cấp khi xác nhận (3A-V), test SQLite đạt. Còn owner thử tay luồng nhập kho với dữ liệu TEST; chưa kiểm chứng khóa PostgreSQL. |
-| Inventory 3B (điều chỉnh, kiểm kê, báo cáo) | IN_PROGRESS | Migration `000005` đã `Ran` theo owner; schema chưa được kiểm tra chỉ-đọc sau khi chạy. 3B-3 đã có điều chỉnh và ledger dùng chung, test đạt; chờ owner thử tay. Kiểm kê/báo cáo chưa triển khai. |
+| Inventory 3B (điều chỉnh, kiểm kê, báo cáo) | IN_PROGRESS | Migration `000005` đã `Ran` và schema đã kiểm tra chỉ-đọc trên PostgreSQL 17.11 (3B-0). 3B-3 đã có điều chỉnh và ledger dùng chung, test đạt; chờ owner thử tay. Kiểm kê/báo cáo chưa triển khai. |
 | Sales & Payments | TODO | POS/bán hàng, thanh toán, công nợ khách và nhà cung cấp. Lập kế hoạch và owner duyệt trước khi code. |
 | Printing & Reports | TODO | Phiếu A4 nội bộ, báo cáo doanh thu/lãi gộp, dashboard. |
 | Hoàn thiện (thay "Hardening") | TODO | Sao lưu, dọn dẹp, README, kiểm tra cuối bằng dữ liệu TEST. |
 
 ## Kết quả kiểm tra gần nhất
 
-- `php artisan test`: **79 passed, 0 failed (718 assertions)** — assistant chạy cho task 3B-3, SQLite `:memory:`/HTTP mock. Gồm 12 test điều chỉnh mới, 4 test ledger mới và toàn bộ hồi quy 3A. Fixture điều chỉnh dùng TEXT để bảo toàn decimal; không chứng minh hành vi NUMERIC/khóa/trigger PostgreSQL. Lần chạy đầu có 1 unit test lỗi thiếu Laravel facade context; đã sửa test dùng `Tests\TestCase`, lần chạy lại toàn bộ đạt.
-- `npm run build`: **thành công** trong task 3B-3. `php -l` 12 file PHP mới/sửa: thành công. Test JavaScript 11 passed theo kết quả trước đó, chưa chạy lại trong task này.
-- `migrate:status`: `000001`–`000005` đều `Ran` theo owner (`000004` batch 5). Không chạy lại, không reset DB.
+- `php artisan test`: **79 passed, 0 failed (718 assertions)** — chạy lại trong task 3B-0 ngày 16/11/2026, SQLite `:memory:`/HTTP mock. Không thêm logic tiền/kho hoặc test mới; toàn bộ hồi quy đạt. Không chứng minh hành vi ghi NUMERIC/khóa/trigger PostgreSQL.
+- `npm run build`: **thành công** trong task 3B-0. Không sửa PHP nên không có PHP mới để lint. Test JavaScript 11 passed theo kết quả trước đó, chưa chạy lại trong task này.
+- Migration history: assistant đã SELECT chỉ-đọc trên PostgreSQL 17.11; đủ 6 bản ghi migration, `000004` batch 5, `000005` batch 6. Đủ 5 bảng mới, RLS/quyền/constraint/index/trigger đã đối chiếu metadata. Chi tiết: `docs/PHASE3B_SCHEMA_VERIFICATION.md`. Không chạy migrate, không reset hoặc ghi dữ liệu DB thật.
 
 ## Tồn đọng Foundation
 
@@ -44,7 +44,7 @@ Kế hoạch: `docs/PHASE3_PLAN.md` (nhập hàng), `docs/PHASE3B_PLAN.md` (đi�
 
 - **3A:** migration `000002`–`000004` đã `Ran`. Giá bình quân hai phiếu đã kiểm bằng BCMath (10 m² × 100.000 và 10 m² × 120.000 = 110.000 ₫/m²), chưa xác minh trên PostgreSQL. Trigger `000004` cấp số phiếu `PN-YYYYMMDD-NNNN` (tối đa 9.999 số/ngày/cửa hàng).
 - **3A-V (đã sửa code, chờ thử tay):** xác nhận khóa nhà cung cấp bằng `lockForUpdate`, sau đó khóa phiếu, operation và product theo UUID tăng dần trong cùng transaction ghi movement; kiểm tra active từ dòng NCC đã khóa. Đọc ID NCC trước khóa và đối chiếu lại sau khóa phiếu; nếu nháp đổi NCC giữa hai lần đọc thì từ chối để tải lại, không ghi movement. Giữ nguyên key/hash/replay 3A, kể cả replay xác nhận đã hoàn tất sau khi NCC bị vô hiệu hóa.
-- **3B schema:** `000005` (5 bảng điều chỉnh/kiểm kê, mở rộng nguồn của `inventory_operations` và `stock_movements`) đã `Ran`. Cần kiểm tra chỉ-đọc: bảng, RLS, trigger, constraint.
+- **3B schema:** `000005` (5 bảng điều chỉnh/kiểm kê, mở rộng nguồn của `inventory_operations` và `stock_movements`) đã `Ran`, batch 6. 3B-0 đã kiểm tra chỉ-đọc metadata thật: bảng, kiểu cột, RLS/quyền, trigger/function, constraint/index; chưa thử hành vi ghi/khóa PostgreSQL.
 - **Quyết định đã chốt:** dung sai kiểm kê `< 0.0001 m²` không tạo movement và không làm tròn sổ; giá 0 cần owner xác nhận; chốt kiểm kê chặn khi drift; CSV tối đa 5.000 dòng và chống formula injection.
 - **Giao diện:** theo `.claude/skills/ui-ux-pro-max/SKILL.md` và `docs/UI_DESIGN_SYSTEM.md`; chưa xác minh bằng trình duyệt hoặc điện thoại.
 
@@ -54,7 +54,7 @@ Mỗi task kết thúc bằng: `php artisan test` xanh, `npm run build`, Git com
 
 | Task | Trạng thái | Tiêu chí chính |
 |---|---|---|
-| 3B-0 | TODO | Kiểm tra chỉ-đọc schema sau `000005` và Git baseline. |
+| 3B-0 | DONE | Đã kiểm tra chỉ-đọc PostgreSQL 17.11: 5 bảng mới, 83 constraint validated, 45 index valid/ready trên 7 bảng, 14 trigger bật, RLS và quyền bảng/cột; Git baseline sạch. 79 test/718 assertions đạt, build thành công. Xem `docs/PHASE3B_SCHEMA_VERIFICATION.md`. Không nghiệm thu hành vi ghi thật. |
 | 3B-1 | REVIEW | Đã sửa 3A-V, thêm 4 test, toàn bộ 63 test đạt và build thành công; chờ owner thử tay luồng nhập kho. Chưa commit vì thư mục chưa là Git repo. |
 | 3B-3 | REVIEW | Đã có opening/increase/decrease/damage owner-only, nháp/chốt/hủy nháp, idempotency, ledger dùng chung; 79 test đạt (718 assertions), build/lint đạt. Chờ owner thử tay TEST; PostgreSQL chưa xác minh. |
 | 3B-4 | TODO | Ledger dùng chung đã có từ 3B-3; chưa triển khai kiểm kê. Snapshot, màn đếm không hiện tồn hệ thống, chặn duyệt khi drift, đếm lại có event, dung sai `< 0.0001 m²`, tạo điều chỉnh khi vượt dung sai. |
@@ -63,6 +63,14 @@ Mỗi task kết thúc bằng: `php artisan test` xanh, `npm run build`, Git com
 | 3B-7 | TODO | CSV cho các báo cáo: tối đa 5.000 dòng (quá thì báo, không cắt âm thầm), BOM UTF-8, chống formula injection. |
 
 (3B-2 trước đây là "review migration `000005`"; đã hoàn thành về mặt chạy migration, phần xác minh gộp vào 3B-0.)
+
+## 3B-0 — Xác minh schema (DONE, 16/11/2026)
+
+- Tạo `docs/sql/verify-phase3b-schema.sql` và báo cáo `docs/PHASE3B_SCHEMA_VERIFICATION.md`; cập nhật tiến độ. Không sửa code ứng dụng, migration hoặc `.env`.
+- Thực hiện SELECT metadata và migration history trong transaction `REPEATABLE READ READ ONLY`, timeout 15 giây/statement, kết thúc `ROLLBACK`. Không đọc/ghi dữ liệu nghiệp vụ, không gọi thử trigger bằng ghi dữ liệu.
+- Chưa phát hiện sai khác trong phạm vi kiểm tra; không cần migration khắc phục. Kết quả này giải quyết phần schema metadata còn mở trong ghi chú 3B-3 bên dưới, không thay kết quả thử tay owner.
+- Hồi quy: `php artisan test` 79 passed / 0 failed (718 assertions); `npm run build` thành công. Không thêm test tiền/kho vì không đổi logic.
+- Owner kiểm tra lại bằng 4 bước chỉ-đọc trong báo cáo; không cần tạo dữ liệu TEST cho task metadata. Thử tay điều chỉnh vẫn theo 5 bước TEST 3B-3 bên dưới.
 
 ## 3B-1 — Kết quả và kiểm tra tay chờ owner
 
