@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#f1f5f9"/>
+  <g transform="translate(100, 100)">
+    <path fill="#cbd5e1" d="M200 100c-27.614 0-50 22.386-50 50v20c0 27.614 22.386 50 50 50s50-22.386 50-50v-20c0-27.614-22.386-50-50-50zM100 300h200c11.046 0 20 8.954 20 20v20c0 11.046-8.954 20-20 20H100c-11.046 0-20-8.954-20-20v-20c0-11.046 8.954-20 20-20z"/>
+    <path fill="#94a3b8" d="M0 0h200v160L0 160V0m20 20v120h160V20H20"/>
+    <circle cx="60" cy="60" r="20" fill="#94a3b8"/>
+    <path fill="#94a3b8" d="M40 120l40-40 30 30 50-50 20 20v40H40z"/>
+  </g>
+  <text x="200" y="360" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="14">Chưa có ảnh</text>
+</svg>

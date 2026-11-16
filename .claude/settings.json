@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": ["Bash(php artisan test *)", "Bash(npm run build)", "Bash(composer *)", "Bash(npm install *)"]
+   
+    
+  }
+}
