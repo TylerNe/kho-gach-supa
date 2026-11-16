@@ -9,15 +9,15 @@ Thực hiện tuần tự. Trạng thái hợp lệ: `TODO`, `PLANNING`, `IN_PRO
 | Foundation | REVIEW | `npm run build` thành công; đăng nhập thủ công bằng tài khoản Supabase thật đã được owner xác nhận. Xem "Tồn đọng Foundation". |
 | Catalog | REVIEW | Test SQLite; migration catalog `Ran` theo owner. Xem "Tồn đọng Catalog". |
 | Inventory 3A (nhập hàng) | REVIEW | Đã làm: nhà cung cấp, phiếu nhập, sổ kho, màn tồn; đã sửa khóa nhà cung cấp khi xác nhận (3A-V), test SQLite đạt. Còn owner thử tay luồng nhập kho với dữ liệu TEST; chưa kiểm chứng khóa PostgreSQL. |
-| Inventory 3B (điều chỉnh, kiểm kê, báo cáo) | IN_PROGRESS | Migration `000005` đã `Ran` theo owner; schema chưa được kiểm tra chỉ-đọc sau khi chạy. Chưa có code ứng dụng cho 3B. |
+| Inventory 3B (điều chỉnh, kiểm kê, báo cáo) | IN_PROGRESS | Migration `000005` đã `Ran` theo owner; schema chưa được kiểm tra chỉ-đọc sau khi chạy. 3B-3 đã có điều chỉnh và ledger dùng chung, test đạt; chờ owner thử tay. Kiểm kê/báo cáo chưa triển khai. |
 | Sales & Payments | TODO | POS/bán hàng, thanh toán, công nợ khách và nhà cung cấp. Lập kế hoạch và owner duyệt trước khi code. |
 | Printing & Reports | TODO | Phiếu A4 nội bộ, báo cáo doanh thu/lãi gộp, dashboard. |
 | Hoàn thiện (thay "Hardening") | TODO | Sao lưu, dọn dẹp, README, kiểm tra cuối bằng dữ liệu TEST. |
 
 ## Kết quả kiểm tra gần nhất
 
-- `php artisan test`: **63 passed, 0 failed (447 assertions)** — assistant chạy ngày 16/11/2026, SQLite `:memory:`/HTTP mock; bao gồm hồi quy 3A và 4 test mới cho 3B-1. Chạy riêng `php artisan test --filter=DraftTest`: **19 passed, 0 failed (223 assertions)**. Không chứng minh hành vi PostgreSQL (khóa, trigger, NUMERIC).
-- `npm run build`: **thành công**, assistant chạy ngày 16/11/2026. Test JavaScript 11 passed theo kết quả đã ghi trước đó, không chạy lại trong task này.
+- `php artisan test`: **79 passed, 0 failed (718 assertions)** — assistant chạy cho task 3B-3, SQLite `:memory:`/HTTP mock. Gồm 12 test điều chỉnh mới, 4 test ledger mới và toàn bộ hồi quy 3A. Fixture điều chỉnh dùng TEXT để bảo toàn decimal; không chứng minh hành vi NUMERIC/khóa/trigger PostgreSQL. Lần chạy đầu có 1 unit test lỗi thiếu Laravel facade context; đã sửa test dùng `Tests\TestCase`, lần chạy lại toàn bộ đạt.
+- `npm run build`: **thành công** trong task 3B-3. `php -l` 12 file PHP mới/sửa: thành công. Test JavaScript 11 passed theo kết quả trước đó, chưa chạy lại trong task này.
 - `migrate:status`: `000001`–`000005` đều `Ran` theo owner (`000004` batch 5). Không chạy lại, không reset DB.
 
 ## Tồn đọng Foundation
@@ -36,7 +36,7 @@ Thực hiện tuần tự. Trạng thái hợp lệ: `TODO`, `PLANNING`, `IN_PRO
 
 ## Git và môi trường
 
-- Project trước đó chưa là Git repo. Việc cần làm: tạo baseline, `.gitignore` đúng, bảo đảm `.env` không được stage; commit sau mỗi task.
+- Git hiện có baseline `00b5ef0` (`Baseline: Foundation, Catalog, Inventory 3A`), đã quan sát trong task 3B-3; assistant không tự khởi tạo repo. Commit task chỉ stage danh sách file liên quan, không stage `.env` hoặc migration.
 
 ## Phase 3 — Nhập hàng và tồn kho
 
@@ -56,8 +56,8 @@ Mỗi task kết thúc bằng: `php artisan test` xanh, `npm run build`, Git com
 |---|---|---|
 | 3B-0 | TODO | Kiểm tra chỉ-đọc schema sau `000005` và Git baseline. |
 | 3B-1 | REVIEW | Đã sửa 3A-V, thêm 4 test, toàn bộ 63 test đạt và build thành công; chờ owner thử tay luồng nhập kho. Chưa commit vì thư mục chưa là Git repo. |
-| 3B-3 | TODO | Điều chỉnh tồn (opening/increase/decrease/damage), owner-only: giá 0 cần xác nhận, không âm, tồn đầu kỳ chỉ khi chưa có movement, giá vốn bình quân chính xác, về 0 thì giá trị về đúng 0, idempotency; tách ledger dùng chung; hồi quy 3A. |
-| 3B-4 | TODO | Kiểm kê: snapshot, màn đếm không hiện tồn hệ thống, chặn duyệt khi drift, đếm lại có event, dung sai `< 0.0001 m²`, tạo điều chỉnh khi vượt dung sai. |
+| 3B-3 | REVIEW | Đã có opening/increase/decrease/damage owner-only, nháp/chốt/hủy nháp, idempotency, ledger dùng chung; 79 test đạt (718 assertions), build/lint đạt. Chờ owner thử tay TEST; PostgreSQL chưa xác minh. |
+| 3B-4 | TODO | Ledger dùng chung đã có từ 3B-3; chưa triển khai kiểm kê. Snapshot, màn đếm không hiện tồn hệ thống, chặn duyệt khi drift, đếm lại có event, dung sai `< 0.0001 m²`, tạo điều chỉnh khi vượt dung sai. |
 | 3B-5 | TODO | Báo cáo tồn, lịch sử biến động, nhập hàng theo nhà cung cấp (phiếu hủy hiển thị riêng, không vào tổng). |
 | 3B-6 | TODO | Tích hợp, UI điện thoại, hồi quy toàn bộ. |
 | 3B-7 | TODO | CSV cho các báo cáo: tối đa 5.000 dòng (quá thì báo, không cắt âm thầm), BOM UTF-8, chống formula injection. |
@@ -77,6 +77,24 @@ Mỗi task kết thúc bằng: `php artisan test` xanh, `npm run build`, Git com
 2. Tạo một phiếu nhập nháp cho NCC trên: `TEST-A`, 10 m², đơn giá 100,000 ₫/m²; `TEST-B`, 5 m², đơn giá 120,000 ₫/m². Tổng dự kiến 1,600,000 ₫; nháp không đổi tồn.
 3. Xác nhận phiếu một lần. Với tồn đầu bằng 0: A có 10 m², giá trị 1,000,000 ₫, bình quân 100,000 ₫/m²; B có 5 m², giá trị 600,000 ₫, bình quân 120,000 ₫/m². Nếu dùng sản phẩm có tồn trước, đối chiếu `(giá trị trước + giá trị nhập) / (tồn trước + lượng nhập)` thay vì các bình quân ví dụ. Kiểm tra lịch sử có hai movement nhập, không nhập thêm giao dịch cho hai sản phẩm trước bước 4.
 4. Hủy phiếu với lý do `Kiểm tra TEST 3B-1`. Kiểm tra hai movement đảo và tồn/giá trị/bình quân trở về đúng mức trước thử (đều 0 nếu hai sản phẩm mới), phiếu chuyển đã hủy và lịch sử nhập vẫn còn. Không xóa cứng lịch sử TEST.
+
+## 3B-3 — Điều chỉnh tồn (REVIEW)
+
+- Backend: `app/Services/Inventory/Ledger.php`, `Adjustments.php`; `Inventory.php` dùng lại ledger, không đổi hash/replay/công thức purchase. Routes `/dieu-chinh-kho`, `AdjustmentController`, các request `AdjustmentRequest`, `AdjustmentLineRequest`, `AdjustmentActionRequest`. `bootstrap/app.php` bỏ trim số giá vốn/số lượng mới để không hợp thức hóa input whitespace.
+- UI: `adjustments.blade.php`, `adjustment-form.blade.php`, `adjustment-show.blade.php`, navigation app-shell; lịch sử nhận adjustment_in/out và màn tồn hiển thị 4 lẻ, cảnh báo tồn dưới 0.0001 không coi còn hàng. Không làm kiểm kê/CSV/báo cáo mới.
+- Quy tắc: số lượng thủ công tối đa 4 lẻ, giá 8 lẻ; opening chỉ trước mọi movement; tăng thiếu bình quân cần giá tay, giá hiệu lực 0 cần xác nhận; giảm theo `value_before × quantity / quantity_before` (tích đủ 24 lẻ, chia 9 lẻ rồi half-up 8), xuất hết lấy hết phần dư, không âm/overflow.
+- Chốt một transaction, khóa header → operation → product UUID; baseline SHA-256 canonical của header/dòng giúp chặn form cũ, request hash có actor/action/baseline. Replay cùng key không ghi lại; khác payload hoặc key mới trên phiếu đã chốt bị từ chối. Dòng fallback giữ unit_cost NULL để hash không đổi, giá trị/giá vốn thực tế nằm trong movement.
+- Hủy chỉ dành cho nháp, không tạo movement. Schema 000005 không có operation_type hủy adjustment; không giả làm operation xác nhận. Dùng key xác định theo store/phiếu/actor/action và kết quả bền vững `cancelled_by/cancellation_reason` dưới khóa header: cùng key/cùng lý do trả kết quả cũ, đổi lý do từ chối, không sửa lại timestamp. Phiếu đã chốt chỉ đọc, sửa sai bằng phiếu mới.
+- Test: `tests/Feature/Inventory/AdjustmentTest.php`, `tests/Unit/LedgerTest.php`. Bao phủ giá 0/thiếu giá, bốn loại điều chỉnh, precision/overflow, rollback nhiều dòng, replay/conflict, immutable, source/product/sequence, tỷ lệ/half-up/phần dư về 0, marker thứ tự khóa và hồi quy purchase → adjustment → chặn hủy purchase, adjustment → purchase → đảo về số dư trước. SQLite/mock không chứng minh constraint/trigger/RLS/NUMERIC PostgreSQL.
+- Không tạo/sửa/chạy migration, không sửa `.env`, không ghi DB thật. Build tạo lại `public/build` (artifact bị Git ignore). UI mới chỉ render qua feature test, chưa thử trình duyệt/điện thoại. 3B-0/schema thật và thử tay owner vẫn chưa hoàn tất; không tuyên bố production-ready.
+
+**Owner thử tay với dữ liệu TEST (assistant chưa thực hiện):**
+
+1. Chọn sản phẩm mới `TEST-3B3` đang active và chưa từng có movement. Vào Điều chỉnh kho, tạo `Tồn đầu kỳ`, lý do `TEST 3B-3`; thêm 10 m² giá 100,000 ₫/m². Khi còn nháp, tồn không đổi; chốt thì tồn 10 m², giá trị 1,000,000 ₫, bình quân 100,000 ₫/m².
+2. Tạo phiếu tăng 10 m² giá 120,000 ₫/m². Chốt: tồn 20 m², giá trị 2,200,000 ₫, bình quân 110,000 ₫/m². Kiểm tra lịch sử có hai movement tăng, đúng sản phẩm/lý do; không thể sửa hoặc hủy phiếu đã chốt.
+3. Tạo giảm 5 m² (không nhập giá). Chốt: còn 15 m², giá trị 1,650,000 ₫; tạo hư hỏng 15 m² rồi chốt: tồn, giá trị và bình quân đều 0. Thử giảm thêm phải bị từ chối, thử opening lại cũng bị từ chối vì đã có lịch sử.
+4. Tạo nháp tăng cho TEST-3B3: bỏ trống giá thì chốt bị từ chối vì tồn 0; nhập giá 0 mà không tích xác nhận thì bị từ chối; tích xác nhận và lưu dòng rồi chốt được với giá trị 0. Tải lại/gửi lại thao tác không nhân đôi movement.
+5. Tạo nháp khác, thêm dòng rồi hủy kèm lý do TEST. Kiểm tra phiếu đã hủy, tồn không đổi; giữ lịch sử TEST, không xóa cứng. Báo kết quả thử tay trước khi chuyển task.
 
 ## Phase tiếp theo (dự kiến, chưa lập kế hoạch)
 

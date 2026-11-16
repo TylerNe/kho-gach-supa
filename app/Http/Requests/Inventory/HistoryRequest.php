@@ -14,6 +14,6 @@ class HistoryRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'], 'type' => ['nullable', 'in:purchase_in,purchase_reversal']];
+        return ['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'], 'type' => ['nullable', 'in:purchase_in,purchase_reversal,adjustment_in,adjustment_out']];
     }
 }

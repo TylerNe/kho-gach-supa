@@ -11,6 +11,7 @@
             <a class="nav-link {{ request()->routeIs('inventory.suppliers.*') ? 'nav-link--active' : '' }}" href="{{ route('inventory.suppliers.index') }}">Nhà cung cấp</a>
             <a class="nav-link {{ request()->routeIs('inventory.receipts.*') ? 'nav-link--active' : '' }}" href="{{ route('inventory.receipts.index') }}">Phiếu nhập</a>
             <a class="nav-link {{ request()->routeIs('inventory.stock.*') ? 'nav-link--active' : '' }}" href="{{ route('inventory.stock.index') }}">Tồn kho</a>
+            @can('manage-store')<a class="nav-link {{ request()->routeIs('inventory.adjustments.*') ? 'nav-link--active' : '' }}" href="{{ route('inventory.adjustments.index') }}">Điều chỉnh kho</a>@endcan
         </nav>
         <p class="sidebar-footer">Quản lý cửa hàng gạch men</p>
     </aside>

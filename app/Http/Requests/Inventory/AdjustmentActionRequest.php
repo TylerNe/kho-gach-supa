@@ -13,7 +13,7 @@ class AdjustmentActionRequest extends FormRequest
     {
         return $this->routeIs('inventory.adjustments.confirm')
             ? ['idempotency_key' => ['required', 'string', 'max:128', 'regex:/\S/'], 'baseline' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D']]
-            : ['reason' => ['required', 'string', 'max:5000', 'regex:/\S/u']];
+            : ['idempotency_key' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D'], 'reason' => ['required', 'string', 'max:5000', 'regex:/\S/u']];
     }
 
     public function messages(): array

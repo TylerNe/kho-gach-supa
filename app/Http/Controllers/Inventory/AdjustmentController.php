@@ -32,7 +32,7 @@ class AdjustmentController extends Controller
     public function show(Request $request, string $adjustment, Adjustments $service)
     {
         $store = $request->user()->store_id;
-        return view('inventory.adjustment-show', ['adjustment' => $service->find($store, $adjustment), 'lines' => $service->lines($store, $adjustment), 'products' => $service->products($store), 'baseline' => $service->baseline($store, $adjustment)]);
+        return view('inventory.adjustment-show', ['adjustment' => $service->find($store, $adjustment), 'lines' => $service->lines($store, $adjustment), 'products' => $service->products($store), 'baseline' => $service->baseline($store, $adjustment), 'cancellationKey' => $service->cancellationKey($store, $request->user()->id, $adjustment)]);
     }
 
     public function edit(Request $request, string $adjustment, Adjustments $service)
@@ -66,7 +66,7 @@ class AdjustmentController extends Controller
 
     public function cancel(AdjustmentActionRequest $request, string $adjustment, Adjustments $service)
     {
-        $service->cancel($request->user()->store_id, $request->user()->id, $adjustment, $request->validated('reason'));
+        $service->cancel($request->user()->store_id, $request->user()->id, $adjustment, $request->validated('reason'), $request->validated('idempotency_key'));
         return redirect()->route('inventory.adjustments.show', $adjustment)->with('success', 'Đã hủy phiếu nháp.');
     }
 }

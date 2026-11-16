@@ -49,23 +49,36 @@ class Ledger
 
     public function movement(string $store, string $actor, string $operationId, object $line, array $values, string $source = 'purchase'): void
     {
+        if (! in_array($source, ['purchase', 'adjustment'], true)) throw new \InvalidArgumentException('Nguồn movement không hợp lệ.');
         if (DB::transactionLevel() === 0) throw new \LogicException('Movement yêu cầu transaction.');
         $table = $source === 'purchase' ? 'purchase_receipt_lines' : 'stock_adjustment_lines';
         $operation = DB::table('inventory_operations')->where('store_id', $store)->where('id', $operationId)->first();
         $stored = DB::table($table)->where('store_id', $store)->where('id', $line->id)->where('product_id', $line->product_id)->first();
-        if (! $operation || ! $stored || $operation->status !== 'processing') $this->invalid('receipt', 'Nguồn biến động không hợp lệ.');
+        if (! $operation || ! $stored || $operation->status !== 'processing' || $operation->performed_by !== $actor) $this->invalid('receipt', 'Nguồn biến động không hợp lệ.');
         if ($source === 'purchase') {
             if ($operation->receipt_id !== $stored->receipt_id || ! in_array($operation->operation_type, ['purchase_confirm', 'purchase_cancel'], true)) $this->invalid('receipt', 'Nguồn phiếu nhập không khớp.');
         } else {
             $header = DB::table('stock_adjustments')->where('store_id', $store)->where('id', $stored->adjustment_id)->first();
             $matches = $header && (($operation->operation_type === 'adjustment_confirm' && $operation->adjustment_id === $header->id) || ($operation->operation_type === 'stocktake_approve' && $header->adjustment_type === 'count' && $operation->inventory_count_id === $header->count_id));
-            if (! $matches) $this->invalid('receipt', 'Nguồn điều chỉnh không khớp.');
+            if (! $matches || $header->status !== 'draft') $this->invalid('receipt', 'Nguồn điều chỉnh không khớp.');
+            $lineDelta = $stored->direction === 'in' ? (string) $stored->quantity_m2 : bcsub('0', (string) $stored->quantity_m2, 16);
+            if (bccomp($lineDelta, (string) $values['quantity_delta_m2'], 16) !== 0) $this->invalid('receipt', 'Lượng biến động không khớp dòng điều chỉnh.');
         }
         $last = $this->last($store, $line->product_id);
         foreach (['quantity_before_m2' => ['quantity_after_m2', 16], 'value_before' => ['value_after', 8], 'average_cost_before' => ['average_cost_after', 8]] as $field => [$previous, $scale]) {
             if (bccomp((string) $values[$field], (string) ($last->$previous ?? '0'), $scale) !== 0) $this->invalid('receipt', 'Snapshot biến động không khớp tồn kho.');
         }
         if ((int) $values['sequence_no'] !== ($last->sequence_no ?? 0) + 1) $this->invalid('receipt', 'Thứ tự biến động không hợp lệ.');
+        foreach (['quantity_before_m2' => [32, 16], 'quantity_after_m2' => [32, 16], 'quantity_delta_m2' => [32, 16], 'value_before' => [32, 8], 'value_after' => [32, 8], 'value_delta' => [32, 8], 'average_cost_before' => [28, 8], 'average_cost_after' => [28, 8]] as $field => [$precision, $scale]) {
+            $values[$field] = Decimal::fit((string) $values[$field], $precision, $scale, 'receipt');
+            if (! in_array($field, ['quantity_delta_m2', 'value_delta'], true) && bccomp($values[$field], '0', $scale) < 0) $this->invalid('receipt', 'Tồn kho và giá trị không được âm.');
+        }
+        if (bccomp(bcadd($values['quantity_before_m2'], $values['quantity_delta_m2'], 16), $values['quantity_after_m2'], 16) !== 0 || bccomp(bcadd($values['value_before'], $values['value_delta'], 8), $values['value_after'], 8) !== 0) $this->invalid('receipt', 'Số dư biến động không khớp.');
+        if (bccomp($values['quantity_after_m2'], '0', 16) === 0 && (bccomp($values['value_after'], '0', 8) !== 0 || bccomp($values['average_cost_after'], '0', 8) !== 0)) $this->invalid('receipt', 'Hết tồn phải hết giá trị tồn.');
+        $expected = $source === 'purchase' ? ($operation->operation_type === 'purchase_confirm' ? 'purchase_in' : 'purchase_reversal') : ($stored->direction === 'in' ? 'adjustment_in' : 'adjustment_out');
+        if ($values['movement_type'] !== $expected) $this->invalid('receipt', 'Loại biến động không khớp nguồn.');
+        $positive = in_array($expected, ['purchase_in', 'adjustment_in'], true);
+        if (($positive && (bccomp($values['quantity_delta_m2'], '0', 16) <= 0 || bccomp($values['value_delta'], '0', 8) < 0)) || (! $positive && (bccomp($values['quantity_delta_m2'], '0', 16) >= 0 || bccomp($values['value_delta'], '0', 8) > 0))) $this->invalid('receipt', 'Dấu biến động không hợp lệ.');
         $sourceFields = $source === 'purchase' ? ['purchase_line_id' => $line->id] : ['purchase_line_id' => null, 'adjustment_line_id' => $line->id];
         DB::table('stock_movements')->insert($values + $sourceFields + ['id' => (string) Str::uuid(), 'store_id' => $store, 'product_id' => $line->product_id, 'operation_id' => $operationId, 'performed_by' => $actor, 'created_at' => now(), 'updated_at' => now()]);
     }

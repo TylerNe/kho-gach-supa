@@ -141,10 +141,20 @@ class Adjustments
         });
     }
 
-    public function cancel(string $store, string $actor, string $id, string $reason): void
+    public function cancellationKey(string $store, string $actor, string $id): string
+    {
+        $this->find($store, $id);
+        return hash('sha256', json_encode([$store, $id, $actor, 'cancel_draft'], JSON_THROW_ON_ERROR));
+    }
+
+    public function cancel(string $store, string $actor, string $id, string $reason, string $key): void
     {
         if (trim($reason) === '') $this->invalid('reason', 'Vui lòng nhập lý do hủy.');
+        if (! hash_equals($this->cancellationKey($store, $actor, $id), $key)) $this->invalid('idempotency_key', 'Mã hủy nháp không hợp lệ. Vui lòng tải lại.');
         DB::transaction(function () use ($store, $actor, $id, $reason) {
+            $header = $this->find($store, $id, true);
+            // Hủy nháp không có movement; actor/lý do trên header là kết quả replay bền vững.
+            if ($header->status === 'cancelled' && $header->cancelled_by === $actor && $header->cancellation_reason === trim($reason)) return;
             $this->draft($store, $id);
             DB::table('stock_adjustments')->where('store_id', $store)->where('id', $id)->update(['status' => 'cancelled', 'cancelled_by' => $actor, 'cancelled_at' => now(), 'cancellation_reason' => trim($reason), 'updated_at' => now()]);
         });

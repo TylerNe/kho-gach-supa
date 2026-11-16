@@ -47,7 +47,7 @@ class Inventory
         if (! $supplier || ! $supplier->is_active) throw ValidationException::withMessages(['receipt' => 'Nhà cung cấp đã ngừng hoạt động.']);
         $lines = DB::table('purchase_receipt_lines')->where('store_id', $store)->where('receipt_id', $receipt->id)->orderBy('product_id')->get();
         if ($lines->isEmpty()) throw ValidationException::withMessages(['receipt' => 'Phiếu phải có ít nhất một dòng hàng.']);
-        $products = DB::table('products')->where('store_id', $store)->whereIn('id', $lines->pluck('product_id'))->orderBy('id')->lockForUpdate()->get(['id', 'is_active', 'square_meters_per_piece', 'pieces_per_box'])->keyBy('id');
+        $products = $this->ledger->lockProducts($store, $lines->pluck('product_id')->all());
         $total = '0';
         foreach ($lines as $line) {
             $product = $products->get($line->product_id);
@@ -76,7 +76,7 @@ class Inventory
         if ($receipt->status === 'confirmed') {
             $lines = DB::table('purchase_receipt_lines')->where('store_id', $store)->where('receipt_id', $receipt->id)->orderBy('product_id')->get();
             if ($lines->isEmpty()) throw ValidationException::withMessages(['receipt' => 'Phiếu không có dòng hàng hợp lệ.']);
-            $products = DB::table('products')->where('store_id', $store)->whereIn('id', $lines->pluck('product_id'))->orderBy('id')->lockForUpdate()->get(['id'])->keyBy('id');
+            $products = $this->ledger->lockProducts($store, $lines->pluck('product_id')->all());
             foreach ($lines as $line) {
                 if (! $products->has($line->product_id)) throw ValidationException::withMessages(['receipt' => 'Sản phẩm không tồn tại.']);
                 $last = $this->ledger->last($store, $line->product_id);

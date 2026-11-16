@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['supabase.auth' => \App\Http\Middleware\AuthenticateSupabase::class]);
-        $middleware->trimStrings(except: ['sale_price', 'unit_price']);
+        $middleware->trimStrings(except: ['sale_price', 'unit_price', 'unit_cost', 'quantity_m2']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (\Illuminate\Http\Exceptions\PostTooLargeException $exception, \Illuminate\Http\Request $request) {
